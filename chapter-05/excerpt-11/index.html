@@ -160,6 +160,48 @@
       .page-btn, audio { display: none; }
       .viewer { break-inside: avoid; }
     }
+
+    /* Audio player: original recording timestamps, matching Chapters 6 and 7. */
+    .excerpt-audio-player { width: 360px; max-width: 100%; min-width: 0; }
+    .excerpt-audio-player [hidden] { display: none !important; }
+    .player-controls {
+      display: flex;
+      width: 100%;
+      min-height: 42px;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 10px;
+      border: 1px solid #e4e5e5;
+      border-radius: 23px;
+      background: #f1f3f4;
+      color: #292a2d;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    .player-btn {
+      flex: 0 0 33px;
+      width: 33px;
+      height: 33px;
+      padding: 6px;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: currentColor;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .player-btn:hover { background: #e0e3e5; }
+    .player-btn:focus-visible, .seek:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .player-btn svg { width: 18px; height: 18px; fill: currentColor; }
+    .clock { flex: 0 0 auto; font-size: 0.78rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .seek { flex: 1 1 auto; min-width: 28px; width: 100%; margin: 0; height: 20px; accent-color: #55595d; cursor: pointer; }
+    .playback-error { margin: 7px 0 0; color: #a3292b; font-size: .85rem; }
+    @media (max-width: 440px) {
+      .player-controls { gap: 7px; padding: 4px 7px; }
+      .player-btn { flex-basis: 30px; width: 30px; height: 30px; }
+      .clock { font-size: .73rem; }
+    }
+    @media print { .excerpt-audio-player { display: none; } }
   </style>
 </head>
 <body>
@@ -171,10 +213,19 @@
       <p class="meta">Jack Body, <em>BEAT (DA)</em> — bars 108–114 (3:56–4:07)</p>
 
       <div class="audio-block" aria-label="Audio playback and score navigation">
-        <audio id="excerptAudio" controls preload="metadata">
+        <div class="excerpt-audio-player" data-player data-base-start="236" data-base-end="247" data-from="236" data-to="247">
+          <audio id="excerptAudio" aria-label="BEAT (DA), original recording 3:56–4:07" controls preload="metadata">
           <source src="audio/beat-03m56s-04m07s.mp3" type="audio/mpeg">
           Your browser does not support HTML5 audio.
         </audio>
+          <div class="player-controls" hidden role="group" aria-label="Audio playback">
+                <button type="button" class="player-btn play-toggle" aria-label="Play excerpt" title="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5v17l14-8.5z"/></svg></button>
+                <span class="clock">3:56 / 4:07</span>
+                <input class="seek" type="range" min="0" max="11" step="0.1" value="0" aria-label="Playback position" aria-valuetext="3:56 of 4:07">
+                <button type="button" class="player-btn mute-toggle" aria-label="Mute excerpt" aria-pressed="false" title="Mute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z"/></svg></button>
+              </div>
+              <p class="playback-error" role="status" hidden>Audio could not be played. Please check the audio file and try again.</p>
+        </div>
         <nav class="pager-corner" aria-label="Score page navigation">
                   <span class="page-indicator" id="pageIndicator" role="status" aria-live="polite">Page 1 of 2</span>
                   <button type="button" class="page-btn" id="prevBtn" disabled aria-label="Previous score page" title="Previous page">
@@ -233,6 +284,128 @@
       });
       render();
     }());
+  </script>
+  <script>
+(function () {
+  'use strict';
+  const roots = Array.from(document.querySelectorAll('[data-player]'));
+  const audioElements = roots.map(root => root.querySelector('audio'));
+  const formatTime = value => {
+    const seconds = Math.max(0, Math.floor(value + 0.001));
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  };
+  const icons = {
+    play: '<path d="M6.5 3.5v17l14-8.5z"/>',
+    pause: '<path d="M6 4h4v16H6zm8 0h4v16h-4z"/>',
+    volume: '<path d="M3 9v6h4l5 4V5L7 9H3zm12.5-1.7a6 6 0 0 1 0 9.4l-1.3-1.5a4 4 0 0 0 0-6.4l1.3-1.5zm2.8-3a10 10 0 0 1 0 15.4l-1.4-1.4a8 8 0 0 0 0-12.6l1.4-1.4z"/>',
+    muted: '<path d="M3 9v6h4l5 4V5L7 9H3zm12.1 0 1.4-1.4 2.4 2.4 2.4-2.4 1.4 1.4-2.4 2.4 2.4 2.4-1.4 1.4-2.4-2.4-2.4 2.4-1.4-1.4 2.4-2.4z"/>'
+  };
+  function setIcon(button, name) { button.querySelector('svg').innerHTML = icons[name]; }
+
+  roots.forEach((root, index) => {
+    const audio = root.querySelector('audio');
+    const controls = root.querySelector('.player-controls');
+    const play = root.querySelector('.play-toggle');
+    const mute = root.querySelector('.mute-toggle');
+    const seek = root.querySelector('.seek');
+    const clock = root.querySelector('.clock');
+    const error = root.querySelector('.playback-error');
+    const baseStart = Number(root.dataset.baseStart);
+    const from = Number(root.dataset.from);
+    const to = Number(root.dataset.to);
+    const start = from - baseStart;
+    const end = to - baseStart;
+    const length = to - from;
+    root.dataset.selectedFrom = String(from);
+    root.dataset.selectedTo = String(to);
+    root.dataset.relativeStart = String(start);
+    root.dataset.relativeEnd = String(end);
+    seek.max = String(length);
+    seek.value = '0';
+    clock.textContent = `${formatTime(from)} / ${formatTime(to)}`;
+    audio.controls = false;
+    audio.hidden = true;
+    controls.hidden = false;
+    let atEnd = false;
+    let timer = null;
+    let ready = false;
+
+    function seekTo(time) {
+      const absolute = Math.min(end, Math.max(start, time));
+      try { audio.currentTime = absolute; } catch (_) { /* seek after metadata */ }
+    }
+    function markEnd() {
+      atEnd = true;
+      if (!audio.paused) audio.pause();
+      seek.value = String(length);
+      clock.textContent = `${formatTime(to)} / ${formatTime(to)}`;
+      seek.setAttribute('aria-valuetext', `${formatTime(to)} of ${formatTime(to)}`);
+    }
+    function render() {
+      const playing = !audio.paused && !audio.ended && !atEnd;
+      setIcon(play, playing ? 'pause' : 'play');
+      play.setAttribute('aria-label', playing ? 'Pause excerpt' : 'Play excerpt');
+      play.title = playing ? 'Pause' : 'Play';
+      const value = atEnd ? length : Math.min(length, Math.max(0, audio.currentTime - start));
+      seek.value = String(value);
+      seek.setAttribute('aria-valuetext', `${formatTime(from + value)} of ${formatTime(to)}`);
+      clock.textContent = `${formatTime(from + value)} / ${formatTime(to)}`;
+      setIcon(mute, audio.muted ? 'muted' : 'volume');
+      mute.setAttribute('aria-label', audio.muted ? 'Unmute excerpt' : 'Mute excerpt');
+      mute.setAttribute('aria-pressed', String(audio.muted));
+      mute.title = audio.muted ? 'Unmute' : 'Mute';
+    }
+    function tick() {
+      // The media fragment also asks the browser to stop at the endpoint.
+      // This check keeps the interface and timeline bounded to the selection.
+      if (!audio.paused && audio.currentTime + 0.02 >= end) markEnd();
+      render();
+    }
+    function initializePosition() {
+      if (ready) return;
+      ready = true;
+      seekTo(start);
+      render();
+    }
+    audio.addEventListener('loadedmetadata', initializePosition);
+    if (audio.readyState >= 1) initializePosition();
+    audio.addEventListener('timeupdate', tick);
+    audio.addEventListener('play', () => {
+      audioElements.forEach((other, i) => { if (i !== index && !other.paused) other.pause(); });
+      if (timer !== null) clearInterval(timer);
+      timer = setInterval(tick, 35);
+      render();
+    });
+    audio.addEventListener('pause', () => {
+      if (timer !== null) clearInterval(timer);
+      timer = null;
+      if (audio.currentTime + 0.06 >= end) atEnd = true;
+      render();
+    });
+    audio.addEventListener('ended', () => { markEnd(); render(); });
+    audio.addEventListener('seeked', render);
+    audio.addEventListener('volumechange', render);
+    audio.addEventListener('error', () => { error.hidden = false; });
+    play.addEventListener('click', () => {
+      if (!audio.paused) { audio.pause(); return; }
+      error.hidden = true;
+      if (atEnd || audio.currentTime < start - 0.02 || audio.currentTime >= end - 0.02) {
+        atEnd = false;
+        seekTo(start);
+      }
+      audio.play().catch(() => { error.hidden = false; render(); });
+    });
+    seek.addEventListener('input', () => {
+      const value = Number(seek.value);
+      atEnd = value >= length;
+      if (atEnd) audio.pause();
+      seekTo(start + value);
+      render();
+    });
+    mute.addEventListener('click', () => { audio.muted = !audio.muted; render(); });
+    render();
+  });
+}());
   </script>
 </body>
 </html>
