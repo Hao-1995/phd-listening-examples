@@ -167,7 +167,7 @@ footer p + p { margin-top: 5px; }
     if (audio.getAttribute('src') !== mediaSrc) audio.setAttribute('src', mediaSrc);
     seek.max = String(length);
     seek.value = '0';
-    clock.textContent = `0:00 / ${formatTime(length)}`;
+    clock.textContent = `${formatTime(from)} / ${formatTime(to)}`;
     audio.controls = false;
     audio.hidden = true;
     controls.hidden = false;
@@ -183,7 +183,8 @@ footer p + p { margin-top: 5px; }
       atEnd = true;
       if (!audio.paused) audio.pause();
       seek.value = String(length);
-      clock.textContent = `${formatTime(length)} / ${formatTime(length)}`;
+      clock.textContent = `${formatTime(to)} / ${formatTime(to)}`;
+      seek.setAttribute('aria-valuetext', `${formatTime(to)} of ${formatTime(to)}`);
     }
     function render() {
       const playing = !audio.paused && !audio.ended && !atEnd;
@@ -192,8 +193,8 @@ footer p + p { margin-top: 5px; }
       play.title = playing ? 'Pause' : 'Play';
       const value = atEnd ? length : Math.min(length, Math.max(0, audio.currentTime - start));
       seek.value = String(value);
-      seek.setAttribute('aria-valuetext', `${formatTime(value)} of ${formatTime(length)}`);
-      clock.textContent = `${formatTime(value)} / ${formatTime(length)}`;
+      seek.setAttribute('aria-valuetext', `${formatTime(from + value)} of ${formatTime(to)}`);
+      clock.textContent = `${formatTime(from + value)} / ${formatTime(to)}`;
       setIcon(mute, audio.muted ? 'muted' : 'volume');
       mute.setAttribute('aria-label', audio.muted ? 'Unmute excerpt' : 'Mute excerpt');
       mute.setAttribute('aria-pressed', String(audio.muted));
