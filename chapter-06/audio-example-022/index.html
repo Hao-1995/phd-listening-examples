@@ -26,20 +26,29 @@ body {
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
-main { max-width: 820px; margin: 0 auto; }
+main { max-width: 1120px; margin: 0 auto; }
 .document { background: var(--paper); border: 1px solid var(--rule); padding: 35px 43px 30px; }
-.excerpt-header { margin-bottom: 21px; }
+.excerpt-header { margin-bottom: 11px; }
 h1 { font-size: 1.38rem; line-height: 1.34; font-weight: 500; letter-spacing: -0.012em; margin: 0; }
 .work { color: #343434; font-size: 1.02rem; margin: 0 0 3px; }
 .recording { margin: 0 0 13px; color: #555; font-size: 0.94rem; font-variant-numeric: tabular-nums; }
 .excerpt-block { scroll-margin-top: 18px; }
 .excerpt-block + .excerpt-block { border-top: 1px solid var(--rule); margin-top: 23px; padding-top: 21px; }
-.audio-block { width: 100%; }
-audio { width: min(440px, 100%); display: block; height: 44px; }
+.audio-block { width: 100%; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 42px; margin-bottom: 16px; }
+.meta { margin: 0 0 24px; color: #4e4e4e; font-size: 0.97rem; }
+.viewer { width: 50%; margin: 0 auto; background: #f8f8f7; border: 1px solid #d8d8d5; }
+.score-stage { padding: 8px; }
+.score-page a { display: block; line-height: 0; }
+.score-page img { display: block; width: 100%; height: auto; background: #fff; border: 1px solid #d6d6d2; }
+.score-note { margin: 12px 0 0; font-size: .81rem; color: #757575; font-style: italic; }
+@media (max-width: 800px) { .viewer { width: 70%; } .score-stage { padding: 7px; } }
+@media (max-width: 560px) { .viewer { width: 100%; } .meta { margin-bottom: 18px; } }
+@media print { .viewer { width: 50%; break-inside: avoid; } }
+audio { width: min(360px, 100%); display: block; height: 44px; }
 .player-controls {
   display: flex;
-  width: min(440px, 100%);
-  min-height: 44px;
+  width: min(360px, 100%);
+  min-height: 42px;
   align-items: center;
   gap: 10px;
   padding: 5px 10px;
@@ -97,19 +106,28 @@ footer p + p { margin-top: 5px; }
     <article class="document">
       <header class="excerpt-header"><h1>Audio Example 022</h1></header>
       
-      <section class="excerpt-block" id="segment-01" aria-label="Pale on the ground, original recording 13:20–13:50">
-  <p class="work">Juliet Palmer, <em>Pale on the ground</em></p>
-  <p class="recording">Original recording: <span class="recording-time">13:20–13:50</span></p>
-  <div class="audio-block" data-player data-audio="../audio-resources/pale-on-the-ground-13m09s-14m56s.mp3" data-base-start="789" data-base-end="896" data-from="800" data-to="830">
-    <audio controls preload="metadata" src="../audio-resources/pale-on-the-ground-13m09s-14m56s.mp3#t=11,41" aria-label="Pale on the ground, original recording 13:20–13:50">Your browser does not support HTML5 audio.</audio>
+      <section class="excerpt-block" id="segment-01" aria-label="Pale on the ground, original recording 13:29–13:50">
+  <p class="meta">Juliet Palmer, <em>Pale on the ground</em> — bars 257–265 (<span class="recording-time">13:29–13:50</span>)</p>
+  <div class="audio-block" data-player data-audio="pale-on-the-ground_audio-13m29s-13m50s.mp3" data-base-start="809" data-base-end="830" data-from="809" data-to="830">
+    <audio controls preload="metadata" src="pale-on-the-ground_audio-13m29s-13m50s.mp3#t=0,21" aria-label="Pale on the ground, original recording 13:29–13:50">Your browser does not support HTML5 audio.</audio>
     <div class="player-controls" hidden role="group" aria-label="Audio playback">
       <button type="button" class="player-btn play-toggle" aria-label="Play excerpt" title="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5v17l14-8.5z"/></svg></button>
-      <span class="clock">13:20 / 13:50</span>
-      <input class="seek" type="range" min="0" max="30" step="0.1" value="0" aria-label="Playback position">
+      <span class="clock">13:29 / 13:50</span>
+      <input class="seek" type="range" min="0" max="21" step="0.1" value="0" aria-label="Playback position">
       <button type="button" class="player-btn mute-toggle" aria-label="Mute excerpt" aria-pressed="false" title="Mute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z"/></svg></button>
     </div>
     <p class="playback-error" role="status" hidden>Audio could not be played. Please check the audio file and try again.</p>
   </div>
+  <div class="viewer" aria-label="Score viewer">
+    <div class="score-stage">
+      <div class="score-page">
+        <a href="score-257-265.jpg" target="_blank" rel="noopener noreferrer" aria-label="Open score at full size in a new tab">
+          <img src="score-257-265.jpg" alt="Score excerpt from Juliet Palmer, Pale on the ground.">
+        </a>
+      </div>
+    </div>
+  </div>
+  <p class="score-note">Select the score image to view it at full resolution.</p>
 </section>
       <footer>Research supplementary material. Audio and notation copyrights remain with their respective rights holders.</footer>
     </article>
@@ -227,7 +245,7 @@ footer p + p { margin-top: 5px; }
       if (audio.currentTime + 0.06 >= end) atEnd = true;
       render();
     });
-    audio.addEventListener('ended', markEnd);
+    audio.addEventListener('ended', () => { markEnd(); render(); });
     audio.addEventListener('seeked', render);
     audio.addEventListener('volumechange', render);
     audio.addEventListener('error', () => { error.hidden = false; });
